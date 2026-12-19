@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost">
+  <title>Lantern</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header id="windowBar" data-tauri-drag-region>
+    <button class="icon-btn" id="toggleRail" title="Sidebar (Ctrl+B)" aria-label="Sidebar" aria-controls="sidebar" aria-expanded="true" hidden><span class="ico" data-ico="menu"></span></button>
+    <span class="brand-mark" id="brandMark" aria-hidden="true"></span><strong>Lantern</strong><span id="appVersion" data-tauri-drag-region></span>
+    <div class="window-buttons">
+      <button id="winMin" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+      <button id="winMax" aria-label="Maximize or restore"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button id="winClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+    </div>
+  </header>
+  <main id="setup" hidden>
+    <div class="setup-shell">
+      <aside class="journey">
+        <ol id="stepList">
+          <li data-i18n="settings.tab.appearance"></li>
+          <li data-i18n="start.profile"></li>
+          <li data-i18n="nav.models"></li>
+        </ol>
+        <svg class="hills" viewBox="0 0 240 248" aria-hidden="true">
+          <defs><path id="pine" d="M0 0l-9 24h4l-9 19h6l-12 24h17v9h6v-9h17L8 43h6L5 24h4Z"/></defs>
+          <circle cx="158" cy="80" r="32" fill="#ffb356"/>
+          <path fill="var(--line-strong)" d="M0 102L52 76l71 52 75-44 42 13v151H0Z"/>
+          <path fill="var(--muted)" d="M0 84l72 19 95 60 73-36v121H0Z"/>
+          <path fill="var(--text)" d="M0 169l60 7 110-31 70-32v135H0Z"/>
+          <g fill="var(--text)"><use href="#pine" x="213" y="65"/><use href="#pine" transform="translate(185 102) scale(.7)"/><use href="#pine" transform="translate(18 136) scale(.7)"/></g>
+          <g transform="translate(103 126)"><path fill="var(--text)" d="M-5 10 18-7l23 17h-5v28H0V10Z"/><path fill="#ffbd64" d="M7 14h8v9H7zm14 0h8v9h-8z"/></g>
+          <path fill="var(--panel)" d="M0 198q66-27 145 1t95 3v46H0Z"/>
+          <g fill="var(--panel)"><use href="#pine" x="49" y="120"/><use href="#pine" transform="translate(16 77) scale(1.7)"/><use href="#pine" transform="translate(230 132) scale(1.2)"/></g>
+        </svg>
+      </aside>
+      <section class="setup-content">
+        <h1 id="setupTitle" tabindex="-1"></h1>
+        <p id="setupIntro"></p>
+        <div class="stage">
+          <div class="field"><label for="setupLang" data-i18n="settings.language"></label><select id="setupLang"></select></div>
+          <div class="field"><label data-i18n="settings.theme"></label><div class="theme-grid" id="setupThemes"></div></div>
+        </div>
+        <div class="stage" hidden>
+          <div class="field"><label for="setupName" data-i18n="start.name"></label><input id="setupName" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="setupPrompt" data-i18n="start.prompt"></label><textarea id="setupPrompt" maxlength="2000" rows="4" data-i18n-ph="start.example"></textarea></div>
+          <div class="field"><label for="setupEffort" data-i18n="effort.title"></label><select id="setupEffort"></select></div>
+          <label class="setup-check"><input type="checkbox" id="setupFast"><span data-i18n="efficiency.label"></span></label>
+          <p class="help" data-i18n="efficiency.help"></p>
+        </div>
+        <div class="stage" hidden><label class="model-drive" hidden><span><strong data-i18n="drive.label">Download drive</strong><small class="help"></small></span><select></select></label><div id="setupModels"></div><p class="help" id="setupHint"></p></div>
+        <footer><button id="setupBack" class="btn ghost"></button><button id="setupNext" class="btn primary"></button></footer>
+      </section>
+    </div>
+  </main>
+  <div id="app" class="app" hidden>
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+      <button type="button" class="side-row new-chat" id="newChat">
+        <span class="side-ico ico" data-ico="compose" aria-hidden="true"></span>
+        <span class="side-label" data-i18n="chat.new">New conversation</span>
+      </button>
+
+      <div class="search-box" id="searchBox" data-tip="Search conversations">
+        <span class="side-ico ico search-ico" data-ico="search" aria-hidden="true"></span>
+        <input class="search" id="search" type="search" data-i18n-ph="chat.search" placeholder="Search conversations" aria-label="Search conversations" autocomplete="off">
+      </div>
+
+      <div class="conv-scroll" id="convScroll">
+        <nav class="conv-list" id="convList" aria-label="Conversations"></nav>
+      </div>
+
+      <div class="side-foot" id="sideFoot">
+        <button type="button" class="nav-btn" data-view="models"><span class="side-ico ico" data-ico="cube" aria-hidden="true"></span><span class="side-label" data-i18n="nav.models">Models</span></button>
+        <button type="button" class="nav-btn" data-view="settings"><span class="side-ico ico" data-ico="gear" aria-hidden="true"></span><span class="side-label" data-i18n="nav.settings">Settings</span></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="chatArea">
+      <section class="view" id="view-chat">
+        <header class="chat-head">
+          <button class="icon-btn only-narrow side-open-btn" id="toggleSidebar" aria-label="Menu" aria-controls="sidebar" aria-expanded="false"><span class="ico" data-ico="menu"></span></button>
+          <h1 class="chat-title" id="chatTitle" tabindex="0" title=""></h1>
+          <button type="button" class="btn ghost" id="openPreview" aria-controls="preview" aria-expanded="false">
+            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M6 6.5h.2m2.8 0h.2"/></svg></span><span data-i18n="pv.title">Preview</span>
+          </button>
+        </header>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div id="designDock" hidden></div>
+          <div class="composer-wrap">
+          <div class="banner" id="banner" hidden></div>
+          <form class="composer" id="composer">
+            <div class="attachments" id="attachments" hidden></div>
+            <textarea id="input" rows="1" data-i18n-ph="chat.placeholder" placeholder="Write a message…" aria-label="Message"></textarea>
+            <div id="voiceBar" hidden>
+              <span id="voiceLabel" role="status"></span><span id="voiceTime"></span>
+              <button type="button" class="icon-btn" id="cancelVoice" aria-label="Cancel">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+              </button>
+            </div>
+            <div class="composer-foot">
+              <button type="button" class="ghost-btn" id="attachBtn" aria-label="Attach files" title="Attach files">
+                <svg viewBox="0 0 24 24"><path d="M20.5 11 12 19.5a6 6 0 0 1-8.5-8.5L12 2.5a4 4 0 0 1 5.7 5.7l-8.5 8.5a2 2 0 0 1-2.8-2.8L14 6.3"/></svg>
+              </button>
+              <div class="picker-slot" id="accessWrap">
+                <button type="button" class="mini-picker access-picker" id="accessPicker" aria-haspopup="listbox" aria-expanded="false" aria-label="Computer access" title="">
+                  <span class="access-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+                  <span id="accessPickerName">Confirm</span>
+                  <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+                </button>
+                <div class="pop-menu access-menu" id="accessMenu" role="listbox" aria-label="Computer access" hidden></div>
+              </div>
+              <div class="composer-right">
+                <div class="model-slot">
+                  <button type="button" id="modelPicker" aria-haspopup="dialog" aria-controls="effortMenu" aria-expanded="false">
+                    <span class="model-picker-name" id="modelPickerName">Auto</span>
+                    <span class="model-picker-dot" aria-hidden="true">·</span>
+                    <span id="effortSummary">Medium</span>
+                    <svg class="picker-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+                  </button>
+                  <div class="pop-menu" id="effortMenu" role="dialog" aria-label="Effort" hidden>
+                    <div class="effort-rail">
+                      <div class="effort-track" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i><span class="effort-thumb"></span>
+                      </div>
+                      <input type="range" min="0" max="3" step="1" value="1" id="effortPicker" aria-label="Effort" aria-orientation="vertical">
+                    </div>
+                    <div class="effort-options">
+                      <div class="effort-head">
+                        <label id="effortPickerName" for="effortPicker">Medium</label>
+                        <button type="button" id="resetEffort"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg></button>
+                      </div>
+                      <button type="button" class="model-picker" id="chooseModel" aria-controls="modelMenu" aria-haspopup="dialog" aria-expanded="false">
+                        <span class="model-picker-name" id="selectedModelName">Auto</span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+                      </button>
+                      <button type="button" id="efficiencyToggle" aria-pressed="false">
+                        <span data-i18n="efficiency.label">Efficiency</span>
+                        <span class="leaf-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24"><path class="leaf" d="M20.5 3c-3.6 3.2-9.2 1.5-13.6 5.2a7 7 0 0 0 9.6 10C21 14.7 21.3 7.8 20.5 3Z"/><path class="leaf-stem" d="M3 21c2-4 6.7-7.9 12-10.5"/></svg>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="model-menu" id="modelMenu" role="dialog" aria-label="Model" hidden></div>
+                </div>
+                <button type="button" class="ghost-btn" id="micBtn" aria-pressed="false" aria-label="Dictate">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3"/></svg>
+                </button>
+                <button type="submit" class="send-btn" id="sendBtn" aria-label="Send">
+                  <svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+                </button>
+                <button type="button" class="send-btn stop-btn" id="stopBtn" aria-label="Stop" hidden>
+                  <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+          <p class="hint"><span class="hint-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span data-i18n="chat.hint">Everything runs on this computer. Enter to send, Shift+Enter for a new line.</span></p>
+        </div>
+      </section>
+
+      <aside id="preview" hidden>
+        <div id="pv-grip" role="separator" aria-label="Resize preview" tabindex="0"></div>
+        <header class="pv-bar">
+          <button id="pv-back" class="icon-btn" data-pv-label="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><button id="pv-reload" class="icon-btn" data-pv-label="reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+          <div class="pv-file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM13 3v6h6M9 13h6m-6 4h4"/></svg><select id="pv-files" data-pv-label="choose"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></div>
+          <button type="button" id="pv-design" data-pv-label="design" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m2-10 11 4-5 2-2 5z"/></svg><span data-i18n="pv.edit">Design</span></button>
+          <button id="pv-expand" class="icon-btn" data-pv-label="expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6M14 20h6v-6M4 4l6 6m4 4 6 6"/></svg></button><button id="pv-full" class="icon-btn" data-pv-label="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button><button id="pv-close" class="icon-btn" data-pv-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+        </header>
+        <div id="pv-stage">
+          <img alt="" id="pv-output" tabindex="0" draggable="false" hidden>
+          <div id="pv-hover" hidden></div>
+          <div id="pv-select" hidden></div>
+          <span id="pv-element" hidden></span>
+          <div id="pv-cursor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l16 10-7 1-4 7z"/></svg><span>AI</span></div>
+          <div id="pv-design-panel" role="group" hidden>
+            <div class="dp-head">
+              <span class="dp-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m2-10 11 4-5 2-2 5z"/></svg></span>
+              <div class="dp-target"><strong id="pv-design-label"></strong><div id="pv-design-path"></div></div>
+              <span id="pv-dim"></span>
+              <button type="button" class="icon-btn" id="pv-design-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+            </div>
+            <textarea id="pv-design-input" rows="2" data-i18n-ph="pv.design_placeholder"></textarea>
+            <input type="color" id="pv-color" hidden>
+            <div class="dp-chips">
+              <button type="button" data-design-chip="color"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1c3 0-1-6 3-6h2c5 0 4-12-6-12zM7 12h.2M10 8h.2M15 8h.2"/></svg><span data-i18n="pv.chip_color"></span></button>
+              <button type="button" data-design-chip="size"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 16h5v-5M4 4l5 5m6 6 5 5"/></svg><span data-i18n="pv.chip_size"></span></button>
+              <button type="button" data-design-chip="layout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zm0 6h16M10 10v10"/></svg><span data-i18n="pv.chip_layout"></span></button>
+              <button type="button" data-design-chip="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span data-i18n="pv.chip_add"></span></button>
+              <button type="button" data-design-chip="remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16m-11 0V3h6v3m-9 0 1 15h10l1-15m-8 5v5m4-5v5"/></svg><span data-i18n="pv.chip_remove"></span></button>
+            </div>
+            <div class="dp-foot"><span id="pv-design-status" role="status"></span>
+              <button type="button" id="pv-design-cancel" data-i18n="pv.design_cancel"></button>
+              <button type="button" id="pv-design-apply" disabled data-i18n="pv.design_apply"></button>
+            </div>
+          </div>
+          <div id="pv-placeholder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM13 3v6h6M9 13h6m-6 4h4"/></svg><div id="pv-message" role="status"></div><div id="pv-projects"></div></div>
+        </div>
+        <div id="pv-tools">
+          <button id="pv-console" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg><span data-i18n="pv.console"></span><span id="pv-count"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+          <button id="pv-clear" data-i18n="pv.clear" hidden></button>
+          <button id="pv-undo" class="icon-btn" data-pv-label="undo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
+          <span id="pv-feedback" role="status"></span>
+          <span id="pv-design-tip" data-i18n="pv.design_tip" hidden></span>
+          <span id="pv-path"></span>
+          <span id="pv-size"></span>
+        </div>
+        <div id="pv-logs" hidden></div>
+      </aside>
+      </div>
+      <!-- Models view -->
+      <section class="view" id="view-models" hidden>
+        <header class="page-head"><button type="button" class="icon-btn only-narrow side-open-btn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false"><span class="ico" data-ico="menu"></span></button><h1 data-i18n="models.title">Models</h1></header>
+        <div class="page-body">
+          <label class="model-drive" hidden><span><strong data-i18n="drive.label">Download drive</strong><small class="help"></small></span><select></select></label>
+          <div id="modelList" class="card-list"></div>
+          <h2 data-i18n="models.hardware">Hardware</h2>
+          <div id="deviceList" class="card-list"></div>
+        </div>
+      </section>
+
+      <!-- Settings view -->
+      <section class="view" id="view-settings" hidden>
+        <header class="page-head"><button type="button" class="icon-btn only-narrow side-open-btn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false"><span class="ico" data-ico="menu"></span></button><h1 data-i18n="settings.title">Settings</h1></header>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" class="tab active" data-tab="appearance" data-i18n="settings.tab.appearance">Appearance</button>
+          <button type="button" role="tab" class="tab" data-tab="model" data-i18n="settings.tab.model">Model</button>
+          <button type="button" role="tab" class="tab" data-tab="memory" data-i18n="settings.tab.memory">Memory</button>
+          <button type="button" role="tab" class="tab" data-tab="stats" data-i18n="settings.tab.stats">Stats</button>
+          <button type="button" role="tab" class="tab" data-tab="general" data-i18n="settings.tab.general">General</button>
+        </div>
+
+        <div class="page-body narrow" id="tab-appearance">
+          <div class="field">
+            <label data-i18n="settings.theme">Theme</label>
+            <div class="theme-grid" id="themeGrid"></div>
+            <p class="help" data-i18n="settings.theme.help">Warm uses the amber Lantern palette. Modern is only white, black and grey.</p>
+          </div>
+          <div class="field"><label for="setLang" data-i18n="settings.language">Language</label>
+            <select id="setLang"></select></div>
+        </div>
+
+        <div class="page-body narrow" id="tab-model" hidden>
+          <div class="field"><label for="setEffort" data-i18n="effort.title">Effort</label>
+            <select id="setEffort">
+              <option value="low" data-i18n="effort.low">Low</option>
+              <option value="medium" data-i18n="effort.medium">Medium</option>
+              <option value="high" data-i18n="effort.high">High</option>
+              <option value="ultra" data-i18n="effort.ultra">Ultra</option>
+            </select>
+            <p class="help" data-i18n="effort.help">How long Lantern may spend on an answer. Low is quickest, Ultra gives the most room to work.</p></div>
+          <div class="field"><label for="setCompute" data-i18n="settings.compute">Run models on</label>
+            <select id="setCompute">
+              <option value="auto" data-i18n="compute.auto">Automatic (GPU if available)</option>
+              <option value="cpu" data-i18n="compute.cpu">Processor (CPU) only</option>
+              <option value="gpu" data-i18n="compute.gpu">Graphics card (GPU)</option>
+            </select>
+            <p class="help" data-i18n="settings.compute.help">Takes effect the next time a model is loaded.</p></div>
+          <div class="field"><label for="setCtx" data-i18n="settings.context">Memory of the conversation (tokens)</label>
+            <select id="setCtx">
+              <option value="0" data-i18n="ctx.auto">Automatic</option>
+              <option value="2048">2048</option><option value="4096">4096</option>
+              <option value="8192">8192</option><option value="16384">16384</option>
+            </select>
+            <p class="help" data-i18n="settings.context.help">Larger values remember more but use more memory. Takes effect on the next model load.</p></div>
+          <div class="field"><label for="setTemp"><span data-i18n="settings.temp">Creativity</span> <output id="tempOut"></output></label>
+            <input type="range" id="setTemp" min="0" max="1.5" step="0.05"></div>
+          <div class="field parallel-field">
+            <label class="switch-row" for="setParallel"><input type="checkbox" id="setParallel"><span data-i18n="settings.parallel">Parallel AI</span></label>
+            <div class="parallel-count" id="parallelCount" hidden>
+              <label for="setParallelCount" data-i18n="settings.parallel.count">Answers to compare</label>
+              <select id="setParallelCount">
+                <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+              </select>
+            </div>
+            <p class="help" id="efficiencyNote" data-i18n="efficiency.parallel" hidden></p>
+            <p class="help" data-i18n="settings.parallel.help">Lantern writes several independent answers with the current model, then lets the same model pick the best one. Only the winner is shown. Slower and uses more tokens.</p>
+          </div>
+        </div>
+
+        <div class="page-body narrow" id="tab-memory" hidden>
+          <p class="muted memory-intro" data-i18n="memory.intro">Things you asked Lantern to remember. They are saved on this computer and used in every conversation.</p>
+          <div class="memory-list" id="memoryList"></div>
+          <div class="field danger"><button class="btn danger-btn" id="memoryClear" data-i18n="memory.clear">Clear the memory book</button></div>
+        </div>
+
+        <div class="page-body" id="tab-stats" hidden>
+          <div class="stats-wrap">
+            <section class="stats-card stats-overview">
+              <div class="stat-hero">
+                <div class="stat-hero-main">
+                  <div class="stat-big-label" data-i18n="stats.hero">Tokens</div>
+                  <div class="stat-big" id="statBig">0</div>
+                </div>
+                <p class="stat-since" id="statsSince"></p>
+              </div>
+              <div class="stat-row">
+                <div class="stat-cell"><b id="statStreak">0</b><span data-i18n="stats.best_streak">days best streak</span></div>
+                <div class="stat-cell"><b id="statActive">0</b><span data-i18n="stats.active_days">active days</span></div>
+                <div class="stat-cell"><b id="statSessions">0</b><span data-i18n="stats.sessions">sessions</span></div>
+              </div>
+            </section>
+            <section class="stats-card stats-activity">
+              <div class="heat" id="heat"></div>
+            </section>
+            <section class="stats-card stats-breakdown">
+              <div class="stat-mini" id="statMini"></div>
+            </section>
+            <div class="stats-notes">
+              <p class="help" id="statsWorkspace"></p>
+              <p class="help" data-i18n="stats.note">These numbers are counted on this computer only. Nothing is sent anywhere.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="page-body narrow" id="tab-general" hidden>
+          <div class="field"><button class="btn" id="setupAgain" data-i18n="start.reopen"></button></div>
+          <div class="field"><label for="setAccess" data-i18n="access.title">Computer access</label>
+            <select id="setAccess">
+              <option value="confirm" data-i18n="access.confirm">Confirm</option>
+              <option value="full" data-i18n="access.full">Full access</option>
+            </select>
+            <p class="help" data-i18n="access.general.help">Confirm asks before every file change or command. Full access acts without asking, but Lantern still avoids Windows, Program Files, AppData and private key folders.</p></div>
+          <div class="field danger"><button class="btn danger-btn" id="wipeBtn" data-i18n="settings.wipe">Delete all conversations</button></div>
+          <div class="update-row"><p class="muted small" id="aboutLine"></p>
+            <button type="button" class="btn small-btn" id="checkUpdate" data-i18n="update.check"></button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="rail-tip" id="railTip" role="tooltip" aria-hidden="true"></div>
+  <div class="ctx-menu" id="convMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="rename"><span class="ctx-ico" data-ico="edit" aria-hidden="true"></span><span data-i18n="chat.rename">Rename</span></button>
+    <button type="button" role="menuitem" class="danger" data-act="delete"><span class="ctx-ico" data-ico="trash" aria-hidden="true"></span><span data-i18n="chat.delete">Delete</span></button>
+  </div>
+  <dialog id="updateDialog" aria-labelledby="updateTitle">
+    <img class="release-art" src="harbor.svg" alt="">
+    <div class="release-head">
+      <div><h2 id="updateTitle" data-i18n="update.title"></h2>
+      <div class="release-versions"><span id="installedVersion"></span><span aria-hidden="true">→</span><strong id="nextVersion"></strong></div></div>
+    </div>
+    <section id="releaseDetails"><h3 data-i18n="update.notes"></h3><ul id="releaseNotes"></ul></section>
+    <progress id="updateProgress" max="100" value="0" hidden></progress>
+    <p id="updateStatus" role="status" class="help"></p>
+    <footer><span id="updateSize" class="help"></span><button class="btn ghost" id="laterUpdate" autofocus data-i18n="update.later"></button>
+      <button class="btn primary" id="getUpdate"><span class="ico" data-ico="download"></span><span data-i18n="model.download"></span></button></footer>
+  </dialog>
+  <div class="dialog-back" id="dialogBack" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" id="dialog"><p id="dialogText"></p><pre id="dialogDetail" hidden></pre><input id="dialogInput" hidden>
+      <div class="dialog-actions"><button class="btn" id="dialogCancel"></button><button class="btn primary" id="dialogOk"></button></div></div>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="highlight.js"></script>
+  <script src="markdown.js"></script>
+  <script src="bridge.js"></script>
+  <script src="voice.js"></script>
+  <script src="preview.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
