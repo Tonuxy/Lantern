@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lantern",
+  "identifier": "app.lantern.desktop",
+  "build": {
+    "frontendDist": "./ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Lantern",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 520,
+        "minHeight": 520,
+        "center": true,
+        "decorations": false
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Lantern",
+    "shortDescription": "A fully local AI assistant",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/256x256.png", "icons/icon.ico"],
+    "resources": {
+      "runtime": "",
+      "whisper": "whisper",
+      "../../models": "models"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "compression": "none",
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "Lantern"
+      }
+    }
+  }
+}

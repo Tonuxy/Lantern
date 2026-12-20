@@ -1,0 +1,18 @@
+{
+  "models": [
+    {
+      "file": "ember-v1.gguf",
+      "name": "Lantern Ember",
+      "version": "1",
+      "kind": "chat",
+      "description": "Everyday conversation, questions and explanations."
+    },
+    {
+      "file": "logic-v1.gguf",
+      "name": "Lantern Logic",
+      "version": "1",
+      "kind": "code",
+      "description": "Programming, files and commands. Auto uses it for coding requests."
+    }
+  ]
+}
