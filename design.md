@@ -1,6 +1,0 @@
-# Design language
-Lantern is a compact, local desktop workspace. Use solid surfaces to separate the sidebar, composer, and lists. No gradients or glow.
-Use the CSS theme tokens in ui/styles.css. Warm uses amber, Modern uses neutral grays with a blue Send button and blue effort dragger. Red means forget or delete. A green leaf means efficiency is on.
-Keep the chat composer rounded at 20px. Use 10px corners and 6px for small controls, compact cards and the stats panels, whose activity grid scales to the width of its card. Space in steps of 4, 8, 12, 16, 24 and 32px.
-Use Segoe UI from Windows for native metrics and language coverage, 14px body, 600 headings. Use monospace for code.
-Use 180ms ease-out transitions with reduced motion support. The title-bar rail button or Ctrl+B collapses the desktop sidebar to a 64px icon rail with tooltips; its labels fade out before the width shrinks and fade in after it grows. The New conversation row spans the sidebar with one leading icon, and the conversation list has no heading; hide its empty message on the collapsed rail. Persist the rail state, and keep scrollable lists fading at their edges. Phone widths use the sidebar as an off-canvas drawer with a dimmed backdrop that closes on tap-outside or Escape. Reserve the lantern and layered hills for welcome and empty states.
